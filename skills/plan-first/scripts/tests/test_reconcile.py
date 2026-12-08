@@ -207,7 +207,8 @@ class Integration(unittest.TestCase):
         self.call('finalize','--status','ALIGNED','--planner-confirmed',ok=False)
 
     def test_ticket_actions_reviewed_and_bound_to_draft(self):
-        self.init()
+        self.init(options=('--planner-model', 'planner-test-1', '--planner-effort', 'xhigh',
+                           '--model', 'reviewer-alias', '--effort', 'high'))
         actions = (
             '| ID | Action | Target | Priority / trigger | Dependencies | Evidence / reason | Status |\n'
             '| --- | --- | --- | --- | --- | --- | --- |\n'
@@ -223,6 +224,7 @@ class Integration(unittest.TestCase):
         self.write_draft('Readiness: BLOCKED', actions)
         first = self.review()
         self.write_draft('Readiness: BLOCKED\nR1-01 ACCEPTED', actions)
+        self.env['FAKE_REPORTED_MODEL'] = 'reviewer-test-2'
         second = self.review(behavior='ALIGNED')
         prompt = self.logs()[-1]['prompt']
         self.assertIn('tracker action', prompt.lower())
@@ -247,6 +249,11 @@ class Integration(unittest.TestCase):
         header, separator, body = destination.read_bytes().partition(b'\n\n')
         self.assertTrue(separator)
         self.assertIn(b'ALIGNED', header)
+        self.assertIn(b'Planner model (supplied): `planner-test-1`', header)
+        self.assertIn(b'Planner effort (supplied): `xhigh`', header)
+        self.assertIn(b'Reviewer model (requested): `reviewer-alias`', header)
+        self.assertIn(b'Reviewer effort (requested): `high`', header)
+        self.assertIn(b'Model usage (CLI-reported, latest completed pass): `reviewer-test-2`', header)
         self.assertIn(result['draft_sha256'].encode(), header)
         self.assertEqual(body, self.plan.read_bytes())
         self.assertNotIn(b'REVIEW-LOG.md', header)
@@ -262,6 +269,7 @@ class Integration(unittest.TestCase):
     def test_legacy_v5_run_can_resume_and_finalize_with_previous_action_format(self):
         state = self.init()
         del state['require_action_payloads']
+        del state['planner_effort']
         (self.out / 'state.json').write_text(json.dumps(state))
         self.write_draft('Example work', 'No tracker coordination is needed.')
         first = self.review()

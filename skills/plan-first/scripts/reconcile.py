@@ -14,7 +14,7 @@ import subprocess
 import sys
 import uuid
 from adapters import ADAPTERS, get_adapter
-from config import resolve
+from config import effort_id, resolve
 from plan_format import validate_plan
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,7 +103,8 @@ def initialize(a):
     state = dict(version=5, ticket=a.ticket, repo=str(repo), git=git_identity(repo),
                  context_sha256=digest(context), history=[], require_action_payloads=True,
                  planner=a.planner, planner_session_id=a.planner_session_id, reviewer=reviewer, session_id=None,
-                 planner_model=a.planner_model, reviewer_settings=settings['reviewer'],
+                 planner_model=a.planner_model, planner_effort=a.planner_effort,
+                 reviewer_settings=settings['reviewer'],
                  max_rounds=settings['maxRounds'], timeout=settings['timeoutSeconds'], completed=0,
                  last=None, pending=None, final_status=None)
     save(out, state)
@@ -258,6 +259,7 @@ def finalize(a, state):
     log = [f'# Plan review log: {state["ticket"]}', '',
            f'- Planner: {state["planner"]}', f'- Reviewer: {state["reviewer"]}',
            f'- Planner model (supplied, not independently verified): {state["planner_model"] or "unknown"}',
+           f'- Planner effort (supplied, not independently verified): {state.get("planner_effort") or "unknown"}',
            f'- Requested reviewer model: {model_label}',
            f'- Requested reviewer effort: {settings["effort"]}',
            '- Runtime model identity may be unknown; reported usage is not a main-model attestation.',
@@ -290,6 +292,7 @@ def finalize(a, state):
     header = (f'> Review mode: {state["planner"]} (parent planner) / {state["reviewer"]} (persistent reviewer)\n'
               f'> Review status: {a.status}\n> Review passes completed: {state["completed"]}\n')
     header += f'> Planner model (supplied): {state["planner_model"] or "unknown"}\n'
+    header += f'> Planner effort (supplied): {state.get("planner_effort") or "unknown"}\n'
     header += '> Human authorization: not granted by this review.\n'
     header += f'> Requested reviewer model: {model_label}; effort: {settings["effort"]}\n'
     header += f'> Latest reported model usage: {", ".join(last["reported_models"]) if last and last["reported_models"] else "unknown"} (not a main-model attestation)\n'
@@ -322,6 +325,7 @@ def main():
     i.add_argument('--model', help='Native reviewer model ID/alias, default, or same-as-planner')
     i.add_argument('--effort', help='Native reviewer effort or default')
     i.add_argument('--planner-model', help='Actual planner model ID, only if verified')
+    i.add_argument('--planner-effort', type=effort_id, help='Effective planner effort, if known')
     i.add_argument('--config', type=Path, help='Explicitly trusted project/profile JSON; overrides user config')
     i.add_argument('--context', type=Path, required=True)
     i.add_argument('--planner-session-id', help='Optional native parent session ID, if actually known')

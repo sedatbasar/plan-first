@@ -2,9 +2,22 @@
 
 **Think. Challenge. Align. Then build.**
 
-Better engineering decisions before writing a single line of code.
+PlanFirst is an Agent Skill that turns a ticket or requirements into an implementation plan a coding agent can pick up in a fresh context. The planner investigates the work, and an independent reviewer challenges the requirements, dependencies, and verification steps before handoff.
 
-An Agent Skill for ticket refinement, scope-controlled implementation planning and independent, persistent AI review. It challenges the ticket itself, not just the proposed implementation.
+Choose the model and reasoning budget for planning and review separately from the model that implements the plan. Once you approve implementation, you can hand the plan to a lower-cost model if it fits the task.
+
+## Workflow
+
+```mermaid
+graph TD
+    Input["Ticket, requirements, or existing plan"] --> Planner["Planner investigates and drafts"]
+    Planner --> Reviewer["Independent reviewer checks the plan"]
+    Reviewer -->|Findings to reconcile| Planner
+    Reviewer -->|Review ends| Plan["Standalone plan with readiness and review status"]
+    Plan -->|Ready and authorized by you| Implementation["Implementation agent starts in a fresh context"]
+```
+
+The planner resumes the same reviewer session across CLI review rounds. The delivered plan records scope, ordered steps, dependencies, and verification, even if review stops before agreement or implementation is blocked.
 
 ## What it does
 
@@ -117,7 +130,7 @@ Explicit per-run choices override a user-selected trusted config/profile file, t
 
 The deliverable is one Markdown file you can read in the repository and include in a commit if you choose. It contains the implementation plan, acceptance checks, related work and exact proposed tracker actions, along with the actual review outcome. An interrupted review can still deliver a draft labeled with its status. PlanFirst protects existing plan files and requires authorization to replace them. [Synthetic example](examples/PLAN.md)
 
-Review logs, draft snapshots, evidence and machine state live in a private archive outside the repository. The final plan carries the draft hash and review summary needed to understand the result. [Output contract](skills/plan-first/references/plan-format.md)
+Review logs, draft snapshots, evidence and machine state live in a private archive outside the repository. The final plan includes the draft hash, review summary, and model and effort details when available. [Output contract](skills/plan-first/references/plan-format.md)
 
 The eleven sections are shared by LIGHTWEIGHT, STANDARD and DETAILED plans. The planner adjusts their depth to the task, while the bridge checks new CLI review drafts for the required sections and action payloads. The reviewer checks whether the proposals and dependency directions are sound. [Canonical template](skills/plan-first/assets/PLAN.template.md)
 

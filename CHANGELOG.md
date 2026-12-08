@@ -4,6 +4,7 @@
 
 - Deliver one Markdown plan using the repository's plan convention, with a private archive for review continuity.
 - Validate proposed tracker action payloads for new review runs and assess alternate work breakdowns when a task has separately verifiable deliverables.
+- Include available model and reasoning effort metadata in delivered plans, with labels for supplied settings, reviewer requests, and CLI-reported model usage.
 
 ## 0.1.0 (planned first public pre-release; internal skill/state version 5)
 

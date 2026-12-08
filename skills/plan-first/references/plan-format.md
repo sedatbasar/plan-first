@@ -40,6 +40,8 @@ Reuse an existing plan's path when the user asked to revise it. Capture its byte
 python3 "$SKILL_DIR/scripts/deliver.py" --destination "$PLAN_PATH" --out "$RUN_DIR"
 ```
 
+The header includes supplied planner settings and explicit reviewer requests when available. It can also include model IDs the CLI reported for the latest completed pass. That usage can span multiple models. Unknown settings and unpinned CLI defaults are omitted.
+
 For a manually managed review or when a native run failed before archiving a draft, deliver the exact best available draft with the actual status and completed pass count. Use the following command when no review pass completed.
 
 ```bash
@@ -47,6 +49,6 @@ python3 "$SKILL_DIR/scripts/deliver.py" --destination "$PLAN_PATH" --draft "$DRA
   --review-mode unreviewed --review-status 'REVIEW INCOMPLETE' --completed-passes 0
 ```
 
-Use `independent-subagent`, `manual-relay` or `self-review` for those modes and label their actual outcomes. Pass `--replace-sha256` with the captured original digest only for an authorized revision. When the Python helper is unavailable, use permitted file tools to create a fresh destination with the same body and truthful review labels. For an existing destination, use a file tool that can verify the original bytes before applying the authorized revision, or surface the conflict. If the workspace cannot be written or the user requests private delivery, provide the permitted private plan path or the draft in chat and explain where it was delivered.
+Use `independent-subagent`, `manual-relay` or `self-review` for those modes and label their actual outcomes. Optionally pass `--planner-model` and `--planner-effort` when known. For independent reviews, use `--reviewer-model` and `--reviewer-effort` when available from trustworthy session metadata or the user. The header labels those values as supplied. Pass `--replace-sha256` with the captured original digest only for an authorized revision. When the Python helper is unavailable, use permitted file tools to create a fresh destination with the same body and truthful review labels. For an existing destination, use a file tool that can verify the original bytes before applying the authorized revision, or surface the conflict. If the workspace cannot be written or the user requests private delivery, provide the permitted private plan path or the draft in chat and explain where it was delivered.
 
 Keep the bridge's `PLAN.md`, `REVIEW-LOG.md`, `state.json` and numbered evidence and drafts in the private archive. Record fallback review evidence privately when available. Hand off the one delivered plan path and a brief summary of readiness, review outcome, actionable next work, blockers and proposed action IDs. Keep implementation, tracker writes and Git staging or commits outside the handoff.

@@ -13,6 +13,7 @@ import stat
 import sys
 import tempfile
 
+from config import MODEL_TOKEN, effort_id, model_id
 from plan_format import validate_plan
 from reconcile import STATUSES, load, locked
 
@@ -29,6 +30,10 @@ SELF_REVIEWED = 'SELF-REVIEWED'
 
 def sha256(content):
     return hashlib.sha256(content).hexdigest()
+
+
+def provenance_lines(fields):
+    return ''.join(f'> {label}: `{value}`\n' for label, value in fields if value and value != 'default')
 
 
 def native_draft(out):
@@ -48,7 +53,18 @@ def native_draft(out):
         if sha256(draft) != source['plan_sha256']:
             raise ValueError('Archived plan changed after submission')
         reviewer = REVIEWERS[state['reviewer']]
-        return draft, f'Independent CLI ({reviewer} reviewer)', status, state['completed']
+        settings = state.get('reviewer_settings', {})
+        provenance = provenance_lines([
+            ('Planner model (supplied)', state.get('planner_model')),
+            ('Planner effort (supplied)', state.get('planner_effort')),
+            ('Reviewer model (requested)', settings.get('model')),
+            ('Reviewer effort (requested)', settings.get('effort')),
+        ])
+        reported_models = (last or {}).get('reported_models', [])
+        reported_ids = [f'`{model}`' for model in reported_models if MODEL_TOKEN.fullmatch(model)]
+        if reported_ids:
+            provenance += '> Model usage (CLI-reported, latest completed pass): ' + ', '.join(reported_ids) + '\n'
+        return draft, f'Independent CLI ({reviewer} reviewer)', status, state['completed'], provenance
 
 
 def fallback_draft(a, draft_path):
@@ -63,9 +79,17 @@ def fallback_draft(a, draft_path):
         raise ValueError('SELF-REVIEWED requires self-review mode')
     if status != INCOMPLETE and passes == 0:
         raise ValueError('This review status requires at least one completed pass')
+    if mode in {'self-review', 'unreviewed'} and (a.reviewer_model or a.reviewer_effort):
+        raise ValueError('Separate reviewer metadata requires an independent reviewer')
     draft = draft_path.read_bytes()
     validate_plan(draft.decode('utf-8'), require_action_payloads=True)
-    return draft, MODES[mode], status, passes
+    provenance = provenance_lines([
+        ('Planner model (supplied)', a.planner_model),
+        ('Planner effort (supplied)', a.planner_effort),
+        ('Reviewer model (supplied)', a.reviewer_model),
+        ('Reviewer effort (supplied)', a.reviewer_effort),
+    ])
+    return draft, MODES[mode], status, passes, provenance
 
 
 def existing_plan(destination):
@@ -128,23 +152,26 @@ def deliver(a):
     if a.replace_sha256 is not None and not re.fullmatch(r'[0-9a-fA-F]{64}', a.replace_sha256):
         raise ValueError('--replace-sha256 must be a 64-digit SHA-256 hex digest')
     if a.out is not None:
-        if any(value is not None for value in (a.review_mode, a.review_status, a.completed_passes)):
+        if any(value is not None for value in (
+                a.review_mode, a.review_status, a.completed_passes,
+                a.planner_model, a.planner_effort, a.reviewer_model, a.reviewer_effort)):
             raise ValueError('Native review metadata comes from the finalized archive')
         out = a.out.resolve()
         if out in destination.parents:
             raise ValueError('Choose a delivery destination outside the private review archive')
-        draft, mode, status, passes = native_draft(out)
+        draft, mode, status, passes, provenance = native_draft(out)
     else:
         draft_path = a.draft.resolve(strict=True)
         if destination == draft_path:
             raise ValueError('Plan destination must be separate from the source draft')
-        draft, mode, status, passes = fallback_draft(a, draft_path)
+        draft, mode, status, passes, provenance = fallback_draft(a, draft_path)
 
     digest = sha256(draft)
     header = (
         f'> Review mode: {mode}\n'
         f'> Review status: {status}\n'
         f'> Review passes completed: {passes}\n'
+        f'{provenance}'
         f'> Draft SHA256: `{digest}`\n'
         '> Implementation and tracker updates require separate authorization.\n\n'
     )
@@ -162,6 +189,10 @@ def main():
     parser.add_argument('--review-mode', choices=MODES)
     parser.add_argument('--review-status', choices=sorted(STATUSES | {SELF_REVIEWED}))
     parser.add_argument('--completed-passes', type=int)
+    parser.add_argument('--planner-model', type=model_id, help='Known planner model ID, for --draft only')
+    parser.add_argument('--planner-effort', type=effort_id, help='Known planner effort, for --draft only')
+    parser.add_argument('--reviewer-model', type=model_id, help='Known independent reviewer model ID, for --draft only')
+    parser.add_argument('--reviewer-effort', type=effort_id, help='Known independent reviewer effort, for --draft only')
     parser.add_argument('--replace-sha256', help='Digest of the previously approved file to replace')
     args = parser.parse_args()
     if os.environ.get('PLAN_FIRST_CHILD') or os.environ.get('TICKET_PLANNING_CHILD'):

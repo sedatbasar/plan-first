@@ -32,6 +32,8 @@ Append to the normal `init` command:
 
 Same-model requests pin the requested ID on each native invocation; this does not guarantee that upstream never reroutes. The bridge logs requested settings, not invented actual models. Claude `modelUsage` keys when available indicate reported usage (possibly multiple models); if a same-model request is inconsistent with reported usage, fail closed. Codex JSONL does not reliably expose resolved model ID; runtime identity is unknown unless independently verified. Do not claim exact identity or diversity from CLI names or requested strings. If verified identity is required and unavailable, stop or report incomplete. A fresh session shares repository and native config; native auto-memory can still influence it.
 
+Use `--planner-model` and `--planner-effort` to record known settings of the active planning session from trustworthy session metadata or the user. These values are labeled as supplied in the delivered plan. Omit either flag when its value is unknown.
+
 Inspect `init` JSON / `status` before review. Do not edit state to switch settings; start a new approved run. Check installed CLI versions and native settings/permissions. The user must approve effective provider(s), not just CLI names. Never bypass mandatory policies.
 
 References: https://developers.openai.com/codex/cli/reference/ ; https://learn.chatgpt.com/docs/config-file/config-reference ; https://code.claude.com/docs/en/cli-reference .

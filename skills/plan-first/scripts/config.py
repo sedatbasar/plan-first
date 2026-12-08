@@ -10,6 +10,7 @@ DEFAULT = {'reviewer': {'adapter': 'auto', 'model': 'default', 'effort': 'defaul
            'maxRounds': 3, 'timeoutSeconds': 600}
 ALIASES = {'auto', 'same-as-planner'}
 MODEL_TOKEN = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:/@+-]{0,199}\Z')
+EFFORT_TOKEN = re.compile(r'[A-Za-z0-9][A-Za-z0-9_+-]{0,39}\Z')
 
 
 def model_id(value):
@@ -22,6 +23,12 @@ def exact_model_id(value):
     value = model_id(value)
     if value in {'default', 'same-as-planner', 'auto', 'opus', 'sonnet', 'haiku', 'best', 'latest'}:
         raise ValueError('Same-model review needs the actual planner model ID, not an alias/default')
+    return value
+
+
+def effort_id(value):
+    if not isinstance(value, str) or not EFFORT_TOKEN.fullmatch(value):
+        raise ValueError('Invalid reasoning effort label')
     return value
 
 

@@ -83,11 +83,27 @@ class DeliveryTests(unittest.TestCase):
 
     def test_aligned_native_delivery_keeps_private_archive_separate(self):
         archive, body = self.archive('ALIGNED')
+        self.assertIn('metadata comes from the finalized archive',
+                      self.invoke('--out', archive, '--planner-model', 'replacement-model').stderr)
+        self.assertFalse(self.destination.exists())
         result = self.invoke('--out', archive)
         self.assert_delivery(result, body, 'Independent CLI (Claude Code reviewer)', 'ALIGNED', 1)
         for private in ('private-session', 'Private export', 'REVIEW-LOG.md', 'plan-01.md', str(archive)):
             self.assertNotIn(private.encode(), self.destination.read_bytes())
         self.assertEqual((archive / 'PLAN.md').read_text(), 'Private export with paths and failure details.')
+
+    def test_native_delivery_only_exports_model_shaped_usage_values(self):
+        archive, body = self.archive('ALIGNED')
+        state_path = archive / 'state.json'
+        state = json.loads(state_path.read_text())
+        state['last']['reported_models'] = ['claude-test-1', 'claude-test-2', '\n Untrusted Markdown']
+        state_path.write_text(json.dumps(state))
+
+        self.assert_delivery(self.invoke('--out', archive), body, 'Independent CLI (Claude Code reviewer)',
+                             'ALIGNED', 1)
+        header = self.destination.read_bytes().split(b'\n\n', 1)[0]
+        self.assertIn(b'Model usage (CLI-reported, latest completed pass): `claude-test-1`, `claude-test-2`', header)
+        self.assertNotIn(b'Untrusted Markdown', header)
 
     def test_incomplete_native_delivery_preserves_pending_draft(self):
         archive, body = self.archive('REVIEW INCOMPLETE', pending=True)
@@ -120,6 +136,19 @@ class DeliveryTests(unittest.TestCase):
                 self.assertFalse(self.destination.exists())
         self.assert_delivery(self.fallback(mode='independent-subagent', status='ALIGNED', passes=2),
                              self.body, 'Independent subagent', 'ALIGNED', 2)
+
+    def test_fallback_records_supplied_settings_for_known_models(self):
+        options = ('--planner-model', 'planner-test-1', '--planner-effort', 'high',
+                   '--reviewer-model', 'reviewer-test-1', '--reviewer-effort', 'medium')
+        self.assertIn('Separate reviewer metadata requires an independent reviewer', self.fallback(*options).stderr)
+        self.assertFalse(self.destination.exists())
+        result = self.fallback(*options, mode='independent-subagent', status='ALIGNED', passes=1)
+        self.assert_delivery(result, self.body, 'Independent subagent', 'ALIGNED', 1)
+        header = self.destination.read_bytes().split(b'\n\n', 1)[0]
+        self.assertIn(b'Planner model (supplied): `planner-test-1`', header)
+        self.assertIn(b'Planner effort (supplied): `high`', header)
+        self.assertIn(b'Reviewer model (supplied): `reviewer-test-1`', header)
+        self.assertIn(b'Reviewer effort (supplied): `medium`', header)
 
     def test_existing_plan_requires_the_current_digest(self):
         original = b'An existing staged draft.\n'
