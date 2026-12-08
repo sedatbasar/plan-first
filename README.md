@@ -103,10 +103,6 @@ Review logs, draft snapshots, evidence and machine state live in a private archi
 
 The eleven sections are shared by LIGHTWEIGHT, STANDARD and DETAILED plans. The planner adjusts their depth to the task, while the bridge checks new CLI review drafts for the required sections and action payloads. The reviewer checks whether the proposals and dependency directions are sound. [Canonical template](skills/plan-first/assets/PLAN.template.md)
 
-### Upgrading from Ticket Planning (v4)
-
-Install `plan-first` as a new skill. Remove the old skill or old symlink only after completing or explicitly abandoning any in-progress old runs. Old state is intentionally incompatible; start a new review for the new format. If desired, inspect and copy the old `ticket-planning/config.json` to the new `plan-first/config.json` under your config directory. No automatic config or state migration is performed.
-
 Review agreement is distinct from readiness. An aligned plan can still be blocked by an external prerequisite. Review approval does not authorize coding or tracker changes. A user can separately authorize selected reviewed actions (e.g. `Apply T01 and T03`); the planner must revalidate current tracker state and permissions before applying them.
 
 ## Security and compatibility
