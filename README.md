@@ -11,6 +11,7 @@ An Agent Skill for ticket refinement, scope-controlled implementation planning a
 - Investigates the issue, comments, related tickets, dependencies, existing code and tests.
 - Refines requirements and acceptance criteria, distinguishes hard blockers from follow-ups, and proposes the smallest complete solution.
 - Produces exact drafts for justified issue edits, sub-issues, dependency links and comments.
+- For larger work, evaluates which deliverables can be implemented and verified separately, which existing issues cover them, and where integration needs a prerequisite.
 - Keeps the original coding agent as planner. A separate reviewer checks the ticket, technical plan and tracker proposals; the planner evaluates each finding on evidence and sends the revision back to the same reviewer session.
 - Saves the reviewed plan, decision history and hashes. Stops on agreement, an unresolved decision, stalemate, failure or the round limit.
 - Never starts implementation or mutates issue trackers by default. Tracker actions require separate explicit authorization.
@@ -51,6 +52,8 @@ $plan-first Review the existing plan at docs/migration.md.
 ```
 
 The planner uses local repository access and any authorized tracker tools, such as `gh` for GitHub. You can paste ticket contents directly if tracker access is unavailable.
+
+PlanFirst follows the repository's plan convention and falls back to a path such as `docs/plans/issue-204-browser-e2e.md`. You can request a specific path or a private-only plan.
 
 By default Codex uses Claude Code as reviewer and Claude Code uses Codex. No extra planner session is launched. Each run starts a new independent reviewer conversation and resumes that specific session across rounds. If either CLI is unavailable, use explicitly selected independent subagent/manual relay or clearly labeled self-review; no fake consensus.
 
@@ -94,15 +97,11 @@ Explicit per-run choices override a user-selected trusted config/profile file, t
 
 ## Outputs
 
-The bridge stores private run artifacts outside the repository: `state.json`, `ticket-context.md`, numbered plan/review/evidence files, `PLAN.md` and `REVIEW-LOG.md`. The final plan includes readiness, dependencies, AC-to-test mapping, implementation steps and exact proposed tracker actions. See the [synthetic example](examples/PLAN.md) and [canonical template](skills/plan-first/assets/PLAN.template.md).
+The deliverable is one Markdown file you can read in the repository and include in a commit if you choose. It contains the implementation plan, acceptance checks, related work and exact proposed tracker actions, along with the actual review outcome. An interrupted review can still deliver a draft labeled with its status. PlanFirst protects existing plan files and requires authorization to replace them. [Synthetic example](examples/PLAN.md)
 
-| Artifact        | Purpose                                                                                                         |
-| --------------- | --------------------------------------------------------------------------------------------------------------- |
-| `PLAN.md`       | Standalone reviewed plan for humans and a fresh implementation agent; all tracker action payloads are included. |
-| `REVIEW-LOG.md` | Private chronological review trail and findings.                                                                |
-| `state.json`    | Private machine state and session IDs; never commit it.                                                         |
+Review logs, draft snapshots, evidence and machine state live in a private archive outside the repository. The final plan carries the draft hash and review summary needed to understand the result. [Output contract](skills/plan-first/references/plan-format.md)
 
-The eleven-section [output contract](skills/plan-first/references/plan-format.md) covers executive summary, ticket assessment, ticket actions, dependencies, scope, technical approach, implementation, verification, risks, review summary and definition of done. LIGHTWEIGHT, STANDARD and DETAILED plans share the same required sections; the planner adapts their depth to risk and complexity. The bridge checks structure before contacting a reviewer; semantic quality still depends on independent review. Final metadata is added without rewriting the reviewed draft.
+The eleven sections are shared by LIGHTWEIGHT, STANDARD and DETAILED plans. The planner adjusts their depth to the task, while the bridge checks new CLI review drafts for the required sections and action payloads. The reviewer checks whether the proposals and dependency directions are sound. [Canonical template](skills/plan-first/assets/PLAN.template.md)
 
 ### Upgrading from Ticket Planning (v4)
 

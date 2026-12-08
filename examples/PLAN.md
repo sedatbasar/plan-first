@@ -8,7 +8,7 @@
 - Risk level: MEDIUM
 - Source: Synthetic example, `example/web#204` (not a real issue).
 
-Display the export lifecycle without changing the download contract. UI state work can proceed after AC1 is confirmed; API integration waits for the backend status contract. All evidence in this example is illustrative, not verified. Review status: NOT RUN (example only). No tracker changes or implementation are authorized.
+Display the export lifecycle and preserve downloads. The status component can be built and tested using fixture states while the existing API ticket defines the backend contract. The integration child waits for both. This is an illustrative, unreviewed draft.
 
 ## Ticket Assessment
 
@@ -24,33 +24,67 @@ The illustrative ticket asks for export progress visibility. Retry behavior is u
 
 | ID | Action | Target | Priority / trigger | Dependencies | Evidence / reason | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| T01 | EDIT_TICKET | example/web#204 | Before start | None | Clarify retry behavior | PROPOSED |
-| T02 | ADD_BLOCKED_BY | example/web#204 | Before integration, if contract is unresolved | example/api#219 | Integration requires contract | PROPOSED |
-| T03 | COMMENT | example/web#227 | After #204 merge | S03; merge verified | Notify downstream consumers | PROPOSED |
+| T01 | EDIT_TICKET | example/web#204 | COORDINATION after product approval | Approval of PAC1 | Keep the retry decision explicit | PROPOSED |
+| T02 | CREATE_SUB_ISSUE | NEW-T02 | COORDINATION before assigning component work | None | The component can be implemented and tested without the API | PROPOSED |
+| T03 | CREATE_SUB_ISSUE | NEW-T03 | COORDINATION before assigning integration work | NEW-T02 and example/api#219 gate integration | The status integration has its own contract and regression checks | PROPOSED |
+| T04 | COMMENT | example/web#227 | OPTIONAL FOLLOW-UP after #204 merge | S03 and verified merge | Notify the downstream team if it still needs the contract | PROPOSED |
 
 ### T01 - Exact payload
 
-Append proposed acceptance criterion: "When a retry starts, status returns to pending; completion from a previous attempt does not change current status." Obtain product approval first.
+```text
+Append to the existing acceptance criteria of example/web#204:
+- [ ] When a retry starts, the export status returns to pending. Completion from a previous attempt leaves the current status alone.
+```
 
 ### T02 - Exact payload
 
-`example/api#219 blocks example/web#204`. Verify current state, actual integration dependency and absence of cycles first. If work can proceed independently, document the partial gate and do not create an inaccurate whole-ticket blocker. Remove the relationship only when the required contract is available and authorized.
+```text
+Repository: example/web
+Parent issue: example/web#204
+Title: Build the accessible export status component
+Body:
+Export users need to understand the current state. Build a component that accepts status as an input and renders it with accessible text. Keep API wiring and retries in the integration child.
+
+Acceptance criteria:
+- [ ] Component tests render pending, succeeded and failed using fixtures and verify accessible labels.
+- [ ] The component can be integrated through its status input without changing the existing download controls.
+
+This work can start without the backend and has a separate component-level proof.
+```
 
 ### T03 - Exact payload
 
-Post only after #204 is merged, if the downstream ticket still needs this information:
+```text
+Repository: example/web
+Parent issue: example/web#204
+Title: Connect export status to the backend contract
+Body:
+Connect the component from NEW-T02 to the status contract from example/api#219. Use the current download flow. Keep API redesign and downstream notifications outside this change. Apply the retry criterion only if approved in #204.
+
+Acceptance criteria:
+- [ ] An integration test shows pending, succeeded and failed using backend responses.
+- [ ] A download succeeds through the current flow without changing its behavior.
+- [ ] If the retry criterion is approved, prove that a stale completion leaves the current attempt's status alone.
+
+Verify the API values and the component’s input before integrating. This child can be verified with an integration test independently of downstream work.
+```
+
+### T04 - Exact payload
 
 ```text
 The export status contract now distinguishes pending, succeeded, and failed. Please verify notification integration against the finalized retry behavior from #204 before implementation.
 ```
 
-No sub-issue is proposed: one independently verifiable UI deliverable is sufficient.
-
 ## Dependencies & Related Work
 
-- `example/api#219` (assumed open): backend contract; partial gate on S02. Proposed dependency only, not an existing edge.
-- `example/web#227` (assumed open): downstream notifications; potential follow-up after merge, not in current scope.
-- No repository revision, actual files or tracker states were inspected. Verify the contract, issue overlap and dependency direction before execution.
+| Work package | Criteria and steps | Issue decision and gates |
+| --- | --- | --- |
+| Status component | AC1, S01 | Split into NEW-T02. A component test with fixture statuses verifies the isolated deliverable; work can start while the backend is being defined. |
+| Backend status contract | AC1, S02 prerequisite | Reuse example/api#219. Confirm the issue covers the required status values and attempt identity. Its contract gates S02 integration, while S01 and integration test preparation can start. |
+| API integration | AC1, AC2 and PAC1 if approved, S02 | Split into NEW-T03. The integration test covers wiring and download compatibility. Prepare tests in parallel, then integrate after NEW-T02 and the checked backend contract. |
+| Final acceptance | AC1, AC2 and PAC1 if approved, S03 | Keep in example/web#204. The parent confirms the combined outcome and the scope decision for PAC1. |
+
+The backend condition gates a phase of #204. Record it in the plan without a whole-ticket tracker edge. Downstream example/web#227 can be coordinated through T04 if the need remains after merge. These are synthetic relationships. Verify actual issue state and duplication before applying any approved action.
 
 ## Scope
 
@@ -64,26 +98,26 @@ Reuse existing export status components and state mechanisms if confirmed in the
 
 ## Implementation Plan
 
-### S01 - Confirm and implement status UI
+### S01 - Build and verify the status component
 
 - Where/how: locate actual export status components and existing accessibility conventions; confirm paths before coding.
-- Depends on: AC1 confirmation and PAC1 decision.
-- Covers: AC1 and PAC1 if approved.
-- Exit gate: proposed status and retry tests cover all agreed states.
+- Depends on: None. Use fixture status values until the backend is available.
+- Covers: AC1 component behavior.
+- Exit gate: component tests verify accessible text for all three states.
 
 ### S02 - Integrate backend contract
 
-- Where/how: verify current API contract and reuse existing state mapping; ignore stale completion if approved.
+- Where/how: verify the API contract and connect the S01 component using the current state mapping.
 - Depends on: S01 and verified contract from example/api#219.
-- Covers: AC1, PAC1 if approved.
-- Exit gate: integration tests demonstrate correct state transitions.
+- Covers: AC1 and AC2, plus PAC1 if approved.
+- Exit gate: integration tests show correct state transitions and preserve downloads. If approved, prove stale completion leaves the current retry state alone.
 
 ### S03 - Verify and hand off
 
 - Where/how: use actual repository regression and accessibility test commands, once verified.
 - Depends on: S01 and S02.
 - Covers: AC1, AC2, PAC1 if approved.
-- Exit gate: download regression and status behavior pass; T03 is a separate authorized action after merge.
+- Exit gate: download regression and status behavior pass. T04 can be considered separately after merge.
 
 ## Verification Matrix
 

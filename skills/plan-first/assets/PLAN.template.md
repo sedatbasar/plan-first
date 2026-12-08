@@ -21,7 +21,7 @@
 
 ## Recommended Ticket Actions
 
-{{None - explain why, if no justified action. Otherwise use stable Txx IDs and the table below, remove unused rows.}}
+{{With no actionable proposal, use one line: None - [reason], Not applicable - [reason], or Unknown - [missing evidence]. Otherwise use the table below.}}
 
 | ID | Action | Target | Priority / trigger | Dependencies | Evidence / reason | Status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -29,11 +29,17 @@
 
 ### T01 - Exact payload
 
-{{Full proposed issue title/body and acceptance criteria, exact ticket patch or comment, or dependency relationship and unblock criteria. Quote external payloads in fenced blocks. No action is applied by default.}}
+```text
+{{Complete issue title/body and acceptance criteria, exact edit or comment, or precise relationship. For blocker changes use separate Blocked issue:, Prerequisite issue:, and Unblock condition: lines.}}
+```
+
+{{Repeat the exact payload heading and fence for each proposed action.}}
 
 ## Dependencies & Related Work
 
-{{Repository revision/worktree; relevant issue/PR links, current state and date if available, actual vs proposed edges, impact and ordering. Distinguish hard blockers from partial gates, parallel work and follow-ups. State missing access and duplicate/cycle-check limits.}}
+{{Repository revision, relevant issue/PR links, state and date if available, actual and proposed edges, impact and ordering. Tie each material relationship to a Txx action or explain why it needs no action. Distinguish hard blockers from phase gates and parallel work. State missing access and duplicate/cycle-check limits.}}
+
+{{If multiple deliverables could be verified independently, document the decision to split, reuse or keep each. Map it to AC/PAC and Sxx IDs, the existing issue or NEW-Txx, the acceptance test and any start or integration gate.}}
 
 ## Scope
 
@@ -71,7 +77,7 @@
 
 ## Review Summary
 
-{{Before first review: No findings received yet. After each review: cumulative finding dispositions; stable IDs, evidence and resolution, unresolved disagreements, superseded actions. Do not predict or assert the verdict of the current draft. The bridge attaches authoritative final review metadata; non-CLI modes record the actual outcome honestly.}}
+{{Before first review: No findings received yet. After each review: cumulative finding dispositions, stable IDs, evidence and resolution, unresolved disagreements and superseded actions. The delivery header records the actual review outcome.}}
 
 | Finding | Domain | Disposition | Evidence / rationale | Change or deferral |
 | --- | --- | --- | --- | --- |

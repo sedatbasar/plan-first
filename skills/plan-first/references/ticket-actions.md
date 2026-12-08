@@ -8,7 +8,13 @@ Use this reference during discovery, refinement, review and any explicitly autho
 - Separate source facts from interpretation and recommendations. An issue's title/body may be stale; a proposed fix may be wrong. Capture existing requirements verbatim only as necessary and propose exact amendments. Never treat a reviewer as authorized to change product intent. For each important ambiguity state options, recommendation, impact and who can decide (role, not invented person).
 - Evaluate relations: prerequisite (hard blocker if no meaningful execution can proceed, otherwise name gated phase), downstream dependent, overlap/duplicate, parent/child decomposition, parallel work, informational reference, non-blocking follow-up. Record `A is blocked by B` = B must reach a specified condition before A or its gated phase can proceed; B blocks A. Do not use `blocked by` just because related or sequential work might be convenient. A whole-ticket blocking edge is inappropriate if only a separable phase is blocked; consider splitting only if useful. A closed blocker requires actual completion evidence; no automatic removal based only on state.
 - Inspect existing upstream/downstream paths for cycles, including proposed edges and child tickets; if graph incomplete, say cycle check is partial and request verification before adding edges. Reuse existing issues rather than create duplicates. For cross-repo work verify canonical URLs and actual provider support. Do not assign ownership or estimate effort without evidence.
-- Split only when the child has a distinct independently testable deliverable and real benefit (separate owner/contract, dependency, independent deployability, or meaningful scope reduction). Keep ordinary implementation steps, unit tests and local refactors in the current plan. Prefer a single concise plan for a small ticket. Do not create a follow-up merely to park a speculative reviewer idea.
+- Explain the proposed next step for each material relationship. Use an exact comment for coordination, a targeted edit for an agreed scope change, or a tracker link when its semantics apply. Record the reason when a relationship needs no action or a decision must come first.
+
+## Decide how to split or reuse work
+
+When several deliverables could be tested and handed off separately, record the decision in **Dependencies & Related Work**. Map each candidate to its AC/PAC and Sxx IDs, observable acceptance test, proposed issue or existing issue, and the reason to split, reuse or keep it in the parent. Identify what can start now, what must land first, and what can proceed in parallel until a merge or integration gate. For a new child, propose a complete issue with `CREATE_SUB_ISSUE` and refer to it by NEW-Txx in the plan.
+
+Keep one issue when its steps and ordinary tests form a single deliverable. A child should offer a concrete benefit such as separate ownership, an independent proof or PR, a useful sequencing boundary, or a safer release. Reuse existing work and avoid speculative follow-ups.
 
 ## Readiness (independent of review verdict)
 
@@ -22,17 +28,17 @@ Readiness is a recommendation, not a change to tracker workflow. A plan can be A
 
 ## Action proposals (no writes by default)
 
-Give each meaningful action a stable ID T01, T02, etc. Preserve IDs across rounds unless superseded; mark withdrawn actions in the decision log. Include exact target (host/project/issue URL or NEW-Txx), reason/evidence, priority (REQUIRED BEFORE START, REQUIRED BEFORE STEP, COORDINATION, OPTIONAL FOLLOW-UP), trigger/timing, prerequisites/action dependencies and proposed payload. State who needs to approve when relevant. Distinguish PROPOSED from ALREADY EXISTS, NOT NEEDED, SUPERSEDED, and later APPLIED/FAILED/SKIPPED. Prefer a compact action table plus exact payloads underneath. If no action is justified, say so.
+Use the [template's action table](../assets/PLAN.template.md) with stable IDs T01, T02 and so on. Preserve IDs across rounds and mark withdrawn proposals SUPERSEDED. Record the canonical target or NEW-Txx, reason/evidence, priority (REQUIRED BEFORE START, REQUIRED BEFORE STEP, COORDINATION, OPTIONAL FOLLOW-UP), trigger, prerequisites and approval role where relevant. Use PROPOSED, ALREADY EXISTS, NOT NEEDED or SUPERSEDED in the plan. Give each PROPOSED row a matching `### Txx - Exact payload` heading followed by one fenced block with the complete payload. Track APPLIED/FAILED/SKIPPED in the separate execution record. When there are no actionable proposals, use a single `None - [reason]`, `Not applicable - [reason]` or `Unknown - [missing evidence]` line in the action section.
 
 Supported proposal types:
 
 | Type | Required detail |
 |---|---|
 | EDIT_TICKET | Exact title or targeted body/acceptance-criteria amendment; preserve original intent and unrelated sections; include before/after or precise patch; identify changed requirements needing approval. |
-| CREATE_SUB_ISSUE | Parent canonical ID; target repo; complete title/body with problem, scope, out-of-scope, acceptance criteria, dependencies and reason to split. Use NEW-Txx until actual ID exists. |
+| CREATE_SUB_ISSUE | Specify the parent canonical ID and target repo. Supply the full title and body with problem, scope, exclusions, acceptance criteria, prerequisite or integration gates, and reason to split. Use NEW-Txx until the actual ID exists. |
 | CREATE_FOLLOW_UP | Same complete issue draft, independent scope, why deferred and relationship to current ticket. Do not block current work unless evidence requires it. |
 | LINK_EXISTING / LINK_SUB_ISSUE | Canonical IDs, exact relationship type, reason and existing link status; avoid duplicate or invalid parent relationships. |
-| ADD_BLOCKED_BY / REMOVE_BLOCKED_BY | Explicit subject issue and prerequisite issue; also show inverse direction; why it blocks, completion gate, existing state, cycle check. For removal require evidence it is obsolete/satisfied, not merely a guess. |
+| ADD_BLOCKED_BY / REMOVE_BLOCKED_BY | Put `Blocked issue: …`, `Prerequisite issue: …` and `Unblock condition: …` on separate lines in the fenced payload. Confirm the inverse direction, reason, existing state and cycle check. For removal cite evidence that the gate was satisfied or became obsolete. |
 | COMMENT | Target issue URL, exact comment text in team's working language, what recipient needs to know/do, timing (now vs after verified milestone such as merge/deploy). Do not post a future-tense completion claim before it happens. |
 | UPDATE_WORKFLOW | Exact proposed status/label/project field and rationale only if existing workflow meaning is verified. Do not invent labels or conflate native dependency links with status. Never auto-close, delete, reassign or reprioritize work. |
 | NO_CHANGE | Justification, or why action is deferred pending evidence/decision. |

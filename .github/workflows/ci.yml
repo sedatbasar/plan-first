@@ -9,8 +9,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-        python: ['3.9', '3.13']
+        include:
+          - os: ubuntu-24.04 # setup-python provides Python 3.9 builds for this image.
+            python: '3.9'
+          - os: ubuntu-latest
+            python: '3.13'
+          - os: macos-latest
+            python: '3.9'
+          - os: macos-latest
+            python: '3.13'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -57,4 +64,8 @@ jobs:
             test -f "$skill_dir/assets/PLAN.template.md"
             test -f "$skill_dir/references/review-protocol.md"
             python3 "$skill_dir/scripts/reconcile.py" --help
+            python3 "$skill_dir/scripts/deliver.py" \
+              --destination docs/plans/issue-204.md --draft "$GITHUB_WORKSPACE/examples/PLAN.md" \
+              --review-mode unreviewed --review-status 'REVIEW INCOMPLETE' --completed-passes 0
           done
+          grep -q '^> Review status: REVIEW INCOMPLETE$' docs/plans/issue-204.md

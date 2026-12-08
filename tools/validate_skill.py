@@ -17,6 +17,7 @@ assert (root / 'agents/openai.yaml').is_file()
 for link in re.findall(r'\]\(((?:references|assets)/[^)]+)\)', parts[2]):
     assert (root / link).is_file(), f'Missing reference: {link}'
 assert (root / 'scripts/reconcile.py').is_file()
+assert (root / 'scripts/deliver.py').is_file()
 assert (root / 'assets/PLAN.template.md').is_file()
 assert (root / 'scripts/plan_format.py').is_file()
 print('Skill structural validation passed')

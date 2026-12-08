@@ -80,14 +80,14 @@ class Integration(unittest.TestCase):
         subprocess.run(['git', 'init', '--quiet', '--template='], cwd=self.repo,
                        env=self.env, check=True, timeout=10)
 
-    def write_draft(self, text):
+    def write_draft(self, text, actions='None - The work needs no tracker changes.'):
         readiness = 'BLOCKED' if 'Readiness: BLOCKED' in text else 'READY'
         self.plan.write_text(
             '# Synthetic fixture\n\n## Executive Summary\n'
             f'- Implementation readiness: {readiness}\n'
             '- Plan detail: LIGHTWEIGHT\n- Complexity: LOW\n- Risk level: LOW\n'
             'Synthetic evidence.\n\n## Ticket Assessment\nAC1: example.\n'
-            '## Recommended Ticket Actions\nNone unless specified below.\n'
+            f'## Recommended Ticket Actions\n\n{actions}\n\n'
             '## Dependencies & Related Work\nSynthetic only.\n'
             '## Scope\nOne fixture.\n## Technical Approach\nExample.\n'
             '## Implementation Plan\n' + text + '\n'
@@ -208,13 +208,25 @@ class Integration(unittest.TestCase):
 
     def test_ticket_actions_reviewed_and_bound_to_draft(self):
         self.init()
-        self.write_draft('Readiness: BLOCKED\nT01: example/web#227 blocked by example/web#204\n')
+        actions = (
+            '| ID | Action | Target | Priority / trigger | Dependencies | Evidence / reason | Status |\n'
+            '| --- | --- | --- | --- | --- | --- | --- |\n'
+            '| T01 | ADD_BLOCKED_BY | https://example.com/web/issues/227 | Before work starts | None | '
+            'The consumer needs the upstream API. | PROPOSED |\n\n'
+            '### T01 - Exact payload\n\n'
+            '```text\n'
+            'Blocked issue: https://example.com/web/issues/227\n'
+            'Prerequisite issue: https://example.com/web/issues/204\n'
+            'Unblock condition: Merge the upstream API and verify its consumer contract.\n'
+            '```'
+        )
+        self.write_draft('Readiness: BLOCKED', actions)
         first = self.review()
-        self.write_draft('Readiness: BLOCKED\nT01: example/web#227 blocked by example/web#204\nR1-01 ACCEPTED\n')
+        self.write_draft('Readiness: BLOCKED\nR1-01 ACCEPTED', actions)
         second = self.review(behavior='ALIGNED')
         prompt = self.logs()[-1]['prompt']
         self.assertIn('tracker action', prompt.lower())
-        self.assertIn('T01: example/web#227 blocked by example/web#204', prompt)
+        self.assertIn(actions, prompt)
         self.assertEqual(first['session_id'], second['session_id'])
         result = self.call('finalize','--status','ALIGNED','--planner-confirmed')
         self.assertEqual(result['draft_sha256'], hashlib.sha256(self.plan.read_bytes()).hexdigest())
@@ -224,6 +236,39 @@ class Integration(unittest.TestCase):
         self.assertIn('Round 2 - ALIGNED', log)
         self.assertIn(result['draft_sha256'], log)
         self.assertIn('independent of execution readiness', log)
+        destination = self.repo / 'docs/plans/issue-204.md'
+        delivered = subprocess.run(
+            [sys.executable, str(SCRIPT.with_name('deliver.py')), '--out', str(self.out),
+             '--destination', str(destination)],
+            cwd=self.repo, env=self.env, capture_output=True, text=True, timeout=20,
+        )
+        self.assertEqual(delivered.returncode, 0, delivered.stderr)
+        self.assertEqual(list(destination.parent.iterdir()), [destination])
+        header, separator, body = destination.read_bytes().partition(b'\n\n')
+        self.assertTrue(separator)
+        self.assertIn(b'ALIGNED', header)
+        self.assertIn(result['draft_sha256'].encode(), header)
+        self.assertEqual(body, self.plan.read_bytes())
+        self.assertNotIn(b'REVIEW-LOG.md', header)
+        self.assertNotIn(str(self.out).encode(), header)
+
+    def test_missing_action_payload_fails_before_contacting_reviewer(self):
+        self.init()
+        self.write_draft('Example work', 'T01 — Comment on #227 once the prerequisite lands.')
+        error = self.review(ok=False)
+        self.assertIn('ticket action', error.lower())
+        self.assertFalse(self.log.exists())
+
+    def test_legacy_v5_run_can_resume_and_finalize_with_previous_action_format(self):
+        state = self.init()
+        del state['require_action_payloads']
+        (self.out / 'state.json').write_text(json.dumps(state))
+        self.write_draft('Example work', 'No tracker coordination is needed.')
+        first = self.review()
+        second = self.review(behavior='ALIGNED')
+        self.assertEqual(first['session_id'], second['session_id'])
+        result = self.call('finalize', '--status', 'ALIGNED', '--planner-confirmed')
+        self.assertTrue(Path(result['plan']).read_bytes().endswith(self.plan.read_bytes()))
 
     def test_prior_review_integrity(self):
         self.init(); first = self.review(); self.review(behavior='ALIGNED')

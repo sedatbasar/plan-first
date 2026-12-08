@@ -101,7 +101,7 @@ def initialize(a):
     out.mkdir(parents=True, exist_ok=False, mode=0o700)
     write(out / 'ticket-context.md', context)
     state = dict(version=5, ticket=a.ticket, repo=str(repo), git=git_identity(repo),
-                 context_sha256=digest(context), history=[],
+                 context_sha256=digest(context), history=[], require_action_payloads=True,
                  planner=a.planner, planner_session_id=a.planner_session_id, reviewer=reviewer, session_id=None,
                  planner_model=a.planner_model, reviewer_settings=settings['reviewer'],
                  max_rounds=settings['maxRounds'], timeout=settings['timeoutSeconds'], completed=0,
@@ -136,7 +136,7 @@ def review(a, state):
         raise ValueError('Archived ticket context changed; submit new evidence separately or start a new run')
     number = state['completed'] + 1
     plan = read(a.plan)
-    validate_plan(plan)
+    validate_plan(plan, require_action_payloads=state.get('require_action_payloads', False))
     extra = read(a.evidence) if a.evidence else ''
     adapter = get_adapter(state['reviewer'])
     pending = state['pending']
@@ -248,7 +248,7 @@ def finalize(a, state):
     if not source:
         raise ValueError('No archived draft; return the parent plan with REVIEW INCOMPLETE')
     plan = read(out / source['plan'])
-    validate_plan(plan)
+    validate_plan(plan, require_action_payloads=state.get('require_action_payloads', False))
     if digest(plan) != source['plan_sha256']:
         raise ValueError('Archived plan changed after submission')
     if digest(read(out / 'ticket-context.md')) != state['context_sha256']:

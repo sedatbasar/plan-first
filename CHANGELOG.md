@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Deliver one Markdown plan using the repository's plan convention, with a private archive for review continuity.
+- Validate proposed tracker action payloads for new review runs and assess alternate work breakdowns when a task has separately verifiable deliverables.
+
 ## 0.1.0 (planned first public pre-release; internal skill/state version 5)
 
 - Rename Ticket Planning to PlanFirst (`plan-first`); broaden inputs to free-form requirements and existing plans.

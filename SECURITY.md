@@ -4,6 +4,8 @@ Pre-release software. Report vulnerabilities privately through GitHub's private 
 
 ## Trust boundary
 
+The delivered Markdown plan is intended for the project's chosen audience. Prepare shareable plan content before review and use private-only delivery when the draft contains information restricted to the planner and its approved reviewer.
+
 The planner's authorized tools collect evidence, and the selected reviewer CLI receives the evidence/plan via stdin in the repository directory. Both may process confidential content. The helper uses native CLI authentication, never adds credentials or provider keys, and writes local state outside the repository with restrictive Unix permissions. The CLIs may store conversations separately under their own retention policies. Logs and state contain proprietary content: inspect and redact before sharing. Do not commit them.
 
 Only run against trusted code/config and approved providers. The Claude adapter requests plan permissions, Read/Glob/Grep tools and an empty MCP configuration; the Codex adapter requests read-only sandbox and no approval prompts. Native user/project settings, hooks, plugins, managed settings, inherited credentials, external tools and network capabilities may still have effects. These flags are not a security sandbox for arbitrary external tools. Review native configuration and disable untrusted integrations through approved native policies, or do not run. Never bypass a provider or host sandbox to make this work.

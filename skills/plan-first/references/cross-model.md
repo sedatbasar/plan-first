@@ -11,7 +11,7 @@ The current coding agent is the planner and orchestrator. Python is a session-aw
 
 ## Workflow
 
-Run the bridge at its actual installed path; do not assume `~/.agents/skills` if invoked elsewhere. All paths below are examples. Choose a **new, private directory outside the repository** per ticket/run (e.g. `$HOME/.local/state/plan-first/project-204-<unique-run-id>`). Use the same absolute `--out` path on every command. Never reuse an unrelated run, even for the same numeric issue ID. Keep parent drafts/context private as well (e.g. within a separate private temporary directory). Do not commit these artifacts by default.
+Run the bridge at its installed path. Choose a **new, private directory outside the repository** per ticket/run, such as `$HOME/.local/state/plan-first/project-204-<unique-run-id>`. Use the same absolute `--out` path on every command and keep parent drafts and context private. Determine the separate plan destination before preparing repository links in the draft. See [the delivery workflow](plan-format.md#review-integrity-and-delivery).
 
 Initialize once, after collecting context and drafting the initial plan in the parent conversation:
 
@@ -23,7 +23,7 @@ python3 "$SKILL_DIR/scripts/reconcile.py" init \
 
 Use `--planner claude` when the parent is Claude Code. Set max rounds from 1 to 10 as requested; default 3. Timeout defaults to 600 seconds. Omit overrides unless requested to respect config. See [configuration.md](configuration.md). Optionally supply `--planner-session-id` **only if the actual native parent session ID is known**. Never invent it. The parent does not need to launch another planner CLI.
 
-Submit the parent-authored draft using the canonical [plan format](plan-format.md). The bridge rejects invalid headings or metadata before contacting the reviewer:
+Submit the parent-authored draft using the canonical [plan format](plan-format.md). The bridge checks the draft structure, including the action format for new runs, before contacting the reviewer.
 
 ```bash
 python3 "$SKILL_DIR/scripts/reconcile.py" review \
@@ -41,7 +41,7 @@ python3 "$SKILL_DIR/scripts/reconcile.py" finalize \
   --out "$RUN_DIR" --status ALIGNED --planner-confirmed
 ```
 
-For other outcomes use `--status 'NOT ALIGNED'`, `'NEEDS DECISION'` or `'REVIEW INCOMPLETE'` and `--reason '...'`. The bridge writes `PLAN.md` with status, pass count and exact reviewed draft hash, plus `REVIEW-LOG.md` containing round hashes and reviewer outputs. It does not implement, mutate trackers or copy into the source tree. Review status is distinct from implementation readiness. Use [ticket-actions.md](ticket-actions.md) for separate, explicit authorization of selected tracker proposals. The parent can deliver it to the user's requested destination if authorized. Preserve the exact approved substantive content. Return the actual status, important decisions, limitations and plan path to the user.
+For other outcomes use `--status 'NOT ALIGNED'`, `'NEEDS DECISION'` or `'REVIEW INCOMPLETE'` and `--reason '...'`. The bridge saves its plan and review log in `--out`. Export the user-facing file with `deliver.py` following [the delivery workflow](plan-format.md#review-integrity-and-delivery). If the bridge failed before archiving a draft, deliver the best available parent draft with its actual incomplete status.
 
 ## Resuming and failure handling
 
