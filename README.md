@@ -34,19 +34,19 @@ For manual installation, clone this repository and copy the entire `skills/plan-
 In Codex:
 
 ```text
-$plan-first Plan GitHub issue #204. Do not implement.
+$plan-first Plan GitHub issue #204.
 ```
 
 In Claude Code:
 
 ```text
-/plan-first Plan GitHub issue #204. Do not implement.
+/plan-first Plan GitHub issue #204.
 ```
 
 A ticket URL, pasted requirements, free-form feature description or existing plan can also be used.
 
 ```text
-$plan-first Plan a migration from REST to GraphQL. Do not implement.
+$plan-first Plan a migration from REST to GraphQL.
 $plan-first Review the existing plan at docs/migration.md.
 ```
 
