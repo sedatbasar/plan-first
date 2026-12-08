@@ -1,0 +1,60 @@
+name: Tests and installation
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ['3.9', '3.13']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python tools/validate_skill.py skills/plan-first
+      - run: python -m unittest discover -s skills/plan-first/scripts/tests -v
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.x'
+          package-manager-cache: false
+      - name: Install for Codex and Claude Code
+        shell: bash
+        env:
+          DO_NOT_TRACK: '1'
+          NO_COLOR: '1'
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          test_dir="$(mktemp -d "$RUNNER_TEMP/plan-first-install.XXXXXX")"
+          mkdir "$test_dir/home" "$test_dir/project"
+          export HOME="$test_dir/home"
+          export XDG_CONFIG_HOME="$HOME/.config"
+          export XDG_DATA_HOME="$HOME/.local/share"
+          export XDG_STATE_HOME="$HOME/.local/state"
+          cd "$test_dir/project"
+          skills=(npx --yes skills@1.10.1)
+          "${skills[@]}" add "$GITHUB_WORKSPACE" --list | grep -E '[[:space:]]plan-first[[:space:]]*$'
+          "${skills[@]}" add "$GITHUB_WORKSPACE" --skill plan-first -g -a codex -a claude-code -y
+
+          for skill_dir in "$HOME/.agents/skills/plan-first" "$HOME/.claude/skills/plan-first"; do
+            test -f "$skill_dir/SKILL.md"
+            cmp "$GITHUB_WORKSPACE/LICENSE" "$skill_dir/LICENSE"
+            test -f "$skill_dir/assets/PLAN.template.md"
+            test -f "$skill_dir/references/review-protocol.md"
+            python3 "$skill_dir/scripts/reconcile.py" --help
+          done

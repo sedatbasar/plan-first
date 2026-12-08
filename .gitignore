@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+.env.*
+!.env.example
+state.json
+.lock
+*-run/
+/REVIEW-LOG.md
+/PLAN.md
+plan-review-log.md
+implementation-plan.md
+/skill.zip
+/dist/

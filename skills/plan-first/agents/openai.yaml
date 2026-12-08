@@ -1,0 +1,4 @@
+interface:
+  display_name: "PlanFirst"
+  short_description: "Refine tickets and review implementation plans independently"
+  default_prompt: "Use $plan-first to refine and plan this ticket without implementing or modifying tracker issues."

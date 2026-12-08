@@ -1,0 +1,37 @@
+# PlanFirst Markdown output contract (v5)
+
+Read [PLAN.template.md](../assets/PLAN.template.md) before creating or refining a plan. Render a complete Markdown draft; replace all placeholders and remove illustrative rows. Use the exact English H2 headings and metadata keys from the template for every draft, even when prose is in another language. Keep each section meaningful; write `None - [reason]`, `Not applicable - [reason]`, or `Unknown - [missing evidence]` instead of inventing content. Use H3/H4 for additional detail. Fence quoted ticket payloads, so headings inside them do not change the report structure.
+
+## Detail levels
+
+| Level | Choose when | Depth |
+| --- | --- | --- |
+| LIGHTWEIGHT | Small, well-understood bug or localized change; low uncertainty | One to three concise sentences or bullets per section where appropriate; a few concrete steps and checks. |
+| STANDARD | Typical feature, bug spanning modules, or meaningful dependencies | Full template with AC IDs, evidence, action drafts, ordered steps, verification matrix and decisions. |
+| DETAILED | Architecture, migration, auth/security, risky contract changes, cross-team work, or high uncertainty | Standard plus material alternatives/trade-offs, feasibility ledger, phase gates, compatibility, failure handling, rollout/rollback and ownership as relevant. |
+
+Choose proportionately; a small task can need DETAILED if impact or uncertainty is high. User preferences override the suggested depth, not evidence, scope or review gates. Do not pad the plan with boilerplate, repeat the ticket verbatim, or artificially split routine work. Keep the output standalone for a fresh implementer: record enough context, constraints and references to carry out the approved work without the planning conversation.
+
+## Required sections (in order)
+
+1. **Executive Summary**: title and source, exact readiness/detail/complexity/risk metadata (see template), short rationale, executable work and gates. Complexity and risk are qualitative estimates justified by the plan; UNKNOWN is valid. Readiness is independent of review status and user authorization.
+2. **Ticket Assessment**: actual problem, original requirements and acceptance criteria (AC1, AC2...), proposed criteria (PAC1...), conflicts, unknowns, decision owner when known. Keep original versus proposed changes explicit; do not assume acceptance of a new requirement.
+3. **Recommended Ticket Actions**: required-before-start, before-step, coordination and follow-up actions, or justified none. Stable Txx IDs, canonical targets, dependencies, evidence, urgency/trigger, PROPOSED status and full exact payloads. Use NEW-Txx for uncreated issues. See [ticket-actions.md](ticket-actions.md); never publish review transcripts. Do not claim actions happened or move payloads into an unreviewed attachment.
+4. **Dependencies & Related Work**: observed issue/PR state, date if available, canonical links, overlap, actual vs proposed edges, direction (`A blocks B`), partial gates, parallel work, follow-ups and check limitations. Identify the repository revision/worktree and evidence limitations. Free-form requests without trackers may state not applicable and explain relevant technical prerequisites.
+5. **Scope**: in scope, necessary support work, explicit exclusions, deferred follow-ups and invariants (existing behavior/contracts that must not change without approval).
+6. **Technical Approach**: smallest complete solution, verified paths/symbols/versions, evidence and material alternatives. Distinguish facts, assumptions and proposed files; do not invent APIs, dependencies or command results. For material decisions give options/trade-offs, recommendation, consequence and owner. Add bounded feasibility checks where necessary.
+7. **Implementation Plan**: ordered Sxx steps/phases, what/where/how, dependencies, AC/PAC coverage and observable exit gates. Show blocked steps and safe parallel work. For detailed plans include release sequencing and compatibility/rollback when applicable. Avoid writing full implementations or prescribing mechanical details without value.
+8. **Verification Matrix**: AC/PAC to expected outcome, proof/test/inspection/command and current verification state. Distinguish verified existing commands from proposed ones. Include regression and end-to-end coverage where appropriate. Record what actually ran and what did not. Never assert future tests passed.
+9. **Risks & Open Decisions**: evidence-based risks, mitigations, assumptions/source/fallback, missing access, unresolved decisions, owner and stop conditions.
+10. **Review Summary**: cumulative stable finding IDs, disposition (ACCEPTED, PARTIALLY ACCEPTED, REJECTED, NEEDS USER DECISION), evidence and change/deferral; summarize any remaining disagreement and superseded actions. The initial draft has no findings. Do not claim the current draft was approved before review; the final bridge metadata is authoritative. A rejection requires reason and evidence, not a vote.
+11. **Definition of Done**: verifiable checkboxes for criteria, necessary tests, invariant preservation and mandatory gates. Include required approved tracker actions at the appropriate trigger if needed; do not block completion on optional follow-ups. Leave unchecked until actually verified.
+
+## Review integrity and delivery
+
+The Python bridge checks the H1/H2 structure, required readiness/detail/complexity/risk labels and nonempty required sections before calling a native reviewer and before finalization. This is a lightweight structural check, not validation of correctness, truth, scope or authorization; the planner and reviewer are responsible for those. Send the entire exact draft (including ticket payloads and dispositions) for each round. Do not modify substantive content after the final successful review without a new review. Avoid editing the plan solely to restate the final verdict; the bridge prepends authoritative metadata without altering the approved draft text.
+
+- `PLAN.md`: self-contained final or best available draft, with actual review mode/status, planner/reviewer, requested model/effort, reported identity or unknown, completed review count, hash, and explicit non-authorization. The readiness and detail metadata remain inside the reviewed body. For incomplete reviews distinguish unreviewed changes and unresolved findings. In non-CLI modes, use the same body and report actual status and limitations without inventing hash verification or CLI provenance.
+- `REVIEW-LOG.md`: chronological review record and decision evidence, links to archived drafts/reviews where applicable. Keep private; do not post raw conversations to the tracker or commit by default. For manual/subagent/self-review record mode, actual findings/dispositions, and limitations rather than fake independent agreement.
+- `state.json`: private machine state, model/session identifiers, review cap and archive hashes. CLI mode only; never publish it, embed it in the plan, or manually edit it. Keep numbered context/draft/review/evidence files outside the repo. If the user requests a different delivery path, preserve the exact reviewed content and use the project convention.
+
+The brief chat handoff should surface readiness, actual review outcome and round count, key blockers, next executable work, proposed ticket action IDs, checks not run, and actual artifact paths. Implementation and tracker mutation still require separate explicit authorization.
