@@ -44,18 +44,36 @@ In Claude Code:
 /plan-first Plan GitHub issue #204.
 ```
 
-A ticket URL, pasted requirements, free-form feature description or existing plan can also be used.
-
-```text
-$plan-first Plan a migration from REST to GraphQL.
-$plan-first Review the existing plan at docs/migration.md.
-```
+A ticket URL, pasted requirements, free-form feature description or existing plan can also be used. See [When to use PlanFirst](#when-to-use-planfirst) for more examples.
 
 The planner uses local repository access and any authorized tracker tools, such as `gh` for GitHub. You can paste ticket contents directly if tracker access is unavailable.
 
 PlanFirst follows the repository's plan convention and falls back to a path such as `docs/plans/issue-204-browser-e2e.md`. You can request a specific path or a private-only plan.
 
 By default Codex uses Claude Code as reviewer and Claude Code uses Codex. No extra planner session is launched. Each run starts a new independent reviewer conversation and resumes that specific session across rounds. If either CLI is unavailable, use explicitly selected independent subagent/manual relay or clearly labeled self-review; no fake consensus.
+
+## When to use PlanFirst
+
+Use PlanFirst when you want to create, substantially revise, or independently review an implementation plan.
+
+```text
+Create an implementation plan for migrating from REST to GraphQL.
+Rework the plan at docs/migration.md for a phased rollout with a rollback gate in each phase.
+Independently review the implementation plan at docs/migration.md.
+```
+
+The following requests stay outside the planning and independent review workflow, even when they refer to an `ALIGNED` plan.
+
+```text
+Is the ALIGNED plan at docs/migration.md ready to implement?
+Does issue #219 still block the integration step?
+Does proposed tracker action T01 need to happen before implementation starts?
+Why does the plan put the backfill before the cutover?
+Implement the plan at docs/migration.md.
+Continue implementing step 2 of the plan.
+```
+
+For readiness and blocker checks, the agent inspects only the relevant parts of the plan and the current evidence needed to answer, then reports the findings. The plan and its review history are preserved unless you explicitly request a revision. If the agent finds a material discrepancy, it reports the impact and recommends a targeted revision or a new PlanFirst review cycle, leaving that decision to you.
 
 ## Choose your reviewer
 

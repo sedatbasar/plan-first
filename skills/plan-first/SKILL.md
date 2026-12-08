@@ -1,9 +1,16 @@
 ---
 name: plan-first
-description: Refine requirements and create a scope-controlled implementation plan validated through independent AI review before coding. Use when starting or refining an issue, planning a feature, bug fix, migration or technical task from a ticket or free-form request, reviewing an existing plan, or seeking independent plan review or Codex/Claude alignment. Discover repository evidence, acceptance criteria, related tickets, dependencies and feasibility; propose concrete ticket edits, sub-issues, blockers, comments and follow-ups when justified. Produce an actionable plan, ticket action proposals and review history. Never implement or mutate trackers by default.
+description: Use when asked to create, substantially revise, or independently review an implementation plan. Refine requirements, verify dependencies, and propose tracker actions as part of planning and review. Handle readiness and blocker checks (including proposed tracker actions), questions about existing plans, and requests to start or continue implementation outside this skill.
 license: MIT
 ---
 # PlanFirst v5 — refinement and cross-model review
+
+## Activation
+
+- Start a planning or independent review cycle only when the user asks to create, substantially revise, or independently review an implementation plan.
+- Respond directly to readiness and blocker checks, questions about an existing plan, and requests to start or continue implementation. Treat a reference to an existing plan, including an `ALIGNED` plan, as context for the current request. Preserve the existing plan and review history unless the user explicitly requests a revision.
+- For readiness and blocker checks, inspect only the relevant plan sections and current evidence needed to answer. Report the findings, including any dependencies or proposed tracker actions that gate implementation and the steps they affect.
+- If you discover a material discrepancy while handling one of these requests, report it and recommend a targeted revision or a new PlanFirst review cycle. Wait for the user to request the revision or review before starting it.
 
 ## Operating contract
 
@@ -43,7 +50,7 @@ The Codex reviewer requires `git` on `PATH` and a Git working tree.
 
 ## 5. Review and reconcile
 
-Use [review-protocol.md](references/review-protocol.md). In independent CLI mode initialize the bridge once per ticket/worktree, save the evidence and exact draft in private files, call `review`, inspect returned results in the existing planner, revise the complete plan and call `review` again with the same `--out`. Include original requirements/evidence on the first pass, and complete current plan, stable dispositions and new verified evidence on subsequent passes. Restore important facts if context was compacted. Use `status` and archived files to resume interrupted work; do not fabricate parent session ID. A changed requirement or materially changed codebase requires revalidation and potentially a new run, not reuse of old approval.
+Use [review-protocol.md](references/review-protocol.md). In independent CLI mode initialize the bridge once per ticket/worktree, save the evidence and exact draft in private files, call `review`, inspect returned results in the existing planner, revise the complete plan and call `review` again with the same `--out`. Include original requirements/evidence on the first pass, and complete current plan, stable dispositions and new verified evidence on subsequent passes. Restore important facts if context was compacted. Use `status` and archived files to resume interrupted work; do not fabricate parent session ID. Within an active cycle, changed requirements or a materially changed codebase require revalidation and may require a new run. Base alignment on review of the exact current plan against current evidence.
 
 Have reviewer check ticket intent/readiness/dependencies and exact proposed tracker actions before reviewing technical approach and verification. Require evidence, consequence, minimal correction and stable IDs; zero findings is valid. Verify each suggestion independently; classify ACCEPTED, PARTIALLY ACCEPTED, REJECTED or NEEDS USER DECISION. Report findings and rationale concisely before revision when practical. Reconsider both technical and ticket proposals; preserve stable action IDs for unchanged proposals and note removed/superseded actions. Return exact revised plan with cumulative dispositions and ask reviewer to judge accepted/rejected reasoning, new evidence and regressions. Do not accept suggestions to force agreement.
 
@@ -53,7 +60,7 @@ Default three completed review passes, configurable 1–10. Continue only if ano
 
 Finalize a native run with its actual status. Use `--planner-confirmed` only after independently agreeing with the latest ALIGNED review. Deliver one self-contained plan using [the delivery workflow](references/plan-format.md) in every review mode. When review is incomplete, deliver the best available draft with its actual status and unresolved findings. Preserve the exact reviewed body. Summarize the delivered path, review mode, outcome and count, requested model and effort and reported identity when available, readiness, next executable work, blockers, proposed action IDs and checks not run. Give the private run path separately when needed for resumption.
 
-After handoff, if the user explicitly requests applying selected ticket actions, follow [ticket-actions.md](references/ticket-actions.md) and verify changes. Do not change the approved plan silently; record resulting real IDs/URLs and action outcomes separately, and replan/review if refreshed facts change scope, contract or prerequisites.
+After handoff, if the user explicitly requests applying selected ticket actions, follow [ticket-actions.md](references/ticket-actions.md) and verify changes. Record resulting real IDs/URLs and action outcomes separately from the approved plan. If refreshed facts change scope, contracts or prerequisites, follow the material discrepancy rule under [Activation](#activation).
 
 For maintenance provenance and the reviewed upstream patterns, see [design-notes.md](references/design-notes.md); do not load it for routine planning.
 For transport contributions only, see [adapter-development.md](references/adapter-development.md).
